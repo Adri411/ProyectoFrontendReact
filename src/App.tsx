@@ -25,7 +25,13 @@ interface RespuestaJugadores {
 
 interface Usuario {
   nombre: string;
+  email: string;
   rol: string;
+}
+
+interface UsuarioListado extends Usuario {
+  _id: string;
+  activo: boolean;
 }
 
 function normalizar(texto: string) {
@@ -80,11 +86,22 @@ const BarraLateral = styled.aside`
   }
 `;
 
-const Menu = styled.div`
+const Menu = styled.button`
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
   padding: 12px;
+  border: 0;
   border-radius: 7px;
-  background: #306b57;
+  background: transparent;
+  color: white;
+  text-align: left;
+  cursor: pointer;
   font-size: 14px;
+
+  &:hover, &[aria-current="page"] {
+    background: #306b57;
+  }
 `;
 
 const ZonaPrincipal = styled.div`
@@ -246,6 +263,13 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [token, setToken] = useState("");
+  const [seccion, setSeccion] = useState("jugadores");
+  const [usuarios, setUsuarios] = useState<UsuarioListado[]>([]);
+  const [paginaUsuarios, setPaginaUsuarios] = useState(1);
+  const [totalUsuarios, setTotalUsuarios] = useState(0);
+  const [cargandoUsuarios, setCargandoUsuarios] = useState(false);
+  const [errorUsuarios, setErrorUsuarios] = useState("");
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [pagina, setPagina] = useState(1);
@@ -272,7 +296,9 @@ export default function App() {
         throw new Error(datos.error || "No se pudo iniciar sesión.");
       }
 
+      setToken(datos.token);
       setUsuario({
+        email: datos.usuario?.email || email,
         nombre: datos.usuario?.nombre || email,
         rol: datos.usuario?.rol || datos.usuario?.role || "Usuario",
       });
@@ -345,6 +371,39 @@ export default function App() {
     return () => controlador.abort();
   }, [usuario]);
 
+  useEffect(() => {
+    if (seccion !== "usuarios" || usuario?.rol !== "Administrador" || !token) return;
+
+    const controlador = new AbortController();
+    const offset = (paginaUsuarios - 1) * 25;
+
+    async function cargarUsuarios() {
+      setCargandoUsuarios(true);
+      setErrorUsuarios("");
+      try {
+        const respuesta = await fetch(`${API}/usuarios?limit=25&offset=${offset}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controlador.signal,
+        });
+        const datos = await respuesta.json();
+        if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar los usuarios.");
+        if (!controlador.signal.aborted) {
+          setUsuarios(datos.results);
+          setTotalUsuarios(datos.count);
+        }
+      } catch (fallo) {
+        if (!controlador.signal.aborted) {
+          setErrorUsuarios(fallo instanceof Error ? fallo.message : "Error al cargar usuarios.");
+        }
+      } finally {
+        if (!controlador.signal.aborted) setCargandoUsuarios(false);
+      }
+    }
+
+    void cargarUsuarios();
+    return () => controlador.abort();
+  }, [seccion, usuario, token, paginaUsuarios]);
+
   const textoBuscado = normalizar(busqueda.trim());
 
   const filtrados = jugadores.filter((jugador) =>
@@ -366,7 +425,23 @@ export default function App() {
   );
   const totalPaginas = Math.ceil(ordenados.length / JUGADORES_POR_PAGINA);
 
-  function cerrarSesion() {
+  async function cerrarSesion() {
+    try {
+      await fetch(`${API}/api/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // La sesión local se cierra aunque el servidor no responda.
+    }
+    setToken("");
+    setSeccion("jugadores");
+    setUsuarios([]);
+    setPaginaUsuarios(1);
+    setTotalUsuarios(0);
+    setErrorUsuarios("");
+    setCargandoUsuarios(false);
+    setCargando(false);
     setUsuario(null);
     setEmail("");
     setPassword("");
@@ -380,7 +455,7 @@ export default function App() {
   if (!usuario) {
     return (
       <Login>
-        <h1>Proyecto React</h1>
+        <h1>PURO FUTBOL</h1>
         <p>Inicia sesión para ver el catálogo de jugadores.</p>
 
         <form onSubmit={iniciarSesion}>
@@ -421,15 +496,24 @@ export default function App() {
   return (
     <Aplicacion>
       <BarraLateral>
-        <h2>⚽ Proyecto React</h2>
-        <Menu>♟　Jugadores</Menu>
+        <h2>⚽ PURO FUTBOL</h2>
+        <Menu aria-current={seccion === "jugadores" ? "page" : undefined}
+          onClick={() => setSeccion("jugadores")}>Jugadores</Menu>
+        {usuario.rol === "Administrador" && (
+          <Menu aria-current={seccion === "usuarios" ? "page" : undefined}
+            onClick={() => setSeccion("usuarios")}>Usuarios</Menu>
+        )}
+        <Menu aria-current={seccion === "perfil" ? "page" : undefined}
+          onClick={() => setSeccion("perfil")}>Mi perfil</Menu>
       </BarraLateral>
 
       <ZonaPrincipal>
         <BarraSuperior>
           <span>TEMPORADA 26/27</span>
           <span>
-            Sesión de {usuario.nombre} · Rol: {usuario.rol}　
+            <BotonClaro onClick={() => setSeccion("perfil")}>
+              {usuario.nombre.slice(0, 2).toUpperCase()} · {usuario.nombre}
+            </BotonClaro>{" "}
             <BotonClaro type="button" onClick={cerrarSesion}>
               Cerrar sesión
             </BotonClaro>
@@ -437,6 +521,53 @@ export default function App() {
         </BarraSuperior>
 
         <Contenido>
+          {seccion === "perfil" && (
+            <Panel>
+              <h1>Mi perfil</h1>
+              <h2>{usuario.nombre.slice(0, 2).toUpperCase()}</h2>
+              <p>Nombre: {usuario.nombre}</p>
+              <p>Correo: {usuario.email}</p>
+              <p>Rol: {usuario.rol}</p>
+            </Panel>
+          )}
+
+          {seccion === "usuarios" && usuario.rol === "Administrador" && (
+            <Panel>
+              <h1>Usuarios</h1>
+              {cargandoUsuarios && <p>Cargando usuarios...</p>}
+              {errorUsuarios && <MensajeError>{errorUsuarios}</MensajeError>}
+              {!cargandoUsuarios && !errorUsuarios && (
+                <>
+                  <p>Mostrando {usuarios.length} de {totalUsuarios} usuarios</p>
+                  {usuarios.length === 0 && <p>No hay usuarios registrados.</p>}
+                  <TablaContenedor>
+                    <table>
+                      <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th></tr></thead>
+                      <tbody>
+                        {usuarios.map(u => (
+                          <tr key={u._id}>
+                            <td>{u.nombre}</td><td>{u.email}</td><td>{u.rol}</td>
+                            <td>{u.activo ? "Activo" : "Inactivo"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </TablaContenedor>
+                  <Paginacion>
+                    <span>Página {paginaUsuarios}</span>
+                    <span>
+                      <BotonClaro disabled={paginaUsuarios === 1}
+                        onClick={() => setPaginaUsuarios(paginaUsuarios - 1)}>Anterior</BotonClaro>{" "}
+                      <BotonClaro disabled={paginaUsuarios * 25 >= totalUsuarios}
+                        onClick={() => setPaginaUsuarios(paginaUsuarios + 1)}>Siguiente</BotonClaro>
+                    </span>
+                  </Paginacion>
+                </>
+              )}
+            </Panel>
+          )}
+
+          {seccion === "jugadores" && (
           <Panel>
             <small>CATÁLOGO</small>
             <h1>Jugadores</h1>
@@ -538,6 +669,7 @@ export default function App() {
               </>
             )}
           </Panel>
+          )}
         </Contenido>
       </ZonaPrincipal>
 
