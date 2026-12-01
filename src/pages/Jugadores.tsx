@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react";
-import type { Jugador, RespuestaJugadores } from "../types/tipos";
-import { API } from "../services/api";
-import {
-  Panel,
-  Controles,
-  Entrada,
-  Selector,
-  MensajeError,
-  TablaContenedor,
-  Paginacion,
-  BotonClaro,
-} from "../styles/estilos";
+import type { Jugador, RespuestaJugadores, Usuario } from "../types/tipos";
+import { API, modificar } from "../services/api";
+import { Panel, Controles, Entrada, Selector, MensajeError, TablaContenedor, Paginacion, BotonClaro, Boton } from "../styles/estilos";
 import FichaJugador from "../components/FichaJugador";
+
+import FormJugador from "../components/FormJugador";
 
 const JUGADORES_POR_PAGINA = 25;
 
@@ -24,17 +17,52 @@ function normalizar(texto: string) {
 
 interface Props {
   seccion: string;
+  usuario: Usuario;
+  token: string;
   orden: string;
   setOrden: (orden: string) => void;
 }
 
-export default function Jugadores({ seccion, orden, setOrden }: Props) {
+export default function Jugadores({ seccion, orden, setOrden, usuario, token }: Props) {
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [pagina, setPagina] = useState(1);
   const [seleccionado, setSeleccionado] = useState<Jugador | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
+  const [formulario, setFormulario] = useState(false);
+  const [editando, setEditando] = useState<Jugador | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [ocupado, setOcupado] = useState(false);
+  const [errorCrud, setErrorCrud] = useState("");
+  const puedeModificar = usuario.rol === "Administrador" || usuario.rol === "Moderador";
+
+  function abrirFormulario(jugador: Jugador | null) {
+    setErrorCrud("");
+    setEditando(jugador);
+    setFormulario(true);
+  }
+
+  function actualizarListado() {
+    setFormulario(false);
+    setPagina(1);
+    setRevision(n => n + 1);
+  }
+
+  async function eliminarJugador(jugador: Jugador) {
+    if (ocupado || !window.confirm(`¿Eliminar a ${jugador.name}?`)) return;
+    setOcupado(true);
+    setErrorCrud("");
+    try {
+      await modificar(`/jugadores/${jugador._id}`, "DELETE", token);
+      actualizarListado();
+    } catch (fallo) {
+      setErrorCrud(fallo instanceof Error ? fallo.message : "No se pudo eliminar.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -90,7 +118,7 @@ export default function Jugadores({ seccion, orden, setOrden }: Props) {
     void cargarJugadores();
 
     return () => controlador.abort();
-  }, []);
+  }, [revision]);
 
   const textoBuscado = normalizar(busqueda.trim());
 
@@ -113,12 +141,19 @@ export default function Jugadores({ seccion, orden, setOrden }: Props) {
   );
   const totalPaginas = Math.ceil(ordenados.length / JUGADORES_POR_PAGINA);
 
+  if (seccion === "jugadores" && formulario && puedeModificar) {
+    return <Panel><FormJugador jugador={editando} token={token}
+      cerrar={() => setFormulario(false)} guardado={actualizarListado} /></Panel>;
+  }
+
   return (
     <>
       {seccion === "jugadores" && (
         <Panel>
           <small>CATÁLOGO</small>
           <h1>Jugadores</h1>
+          {puedeModificar && <Boton disabled={ocupado} onClick={() => abrirFormulario(null)}>Nuevo jugador</Boton>}
+          {errorCrud && <MensajeError role="alert">{errorCrud}</MensajeError>}
 
           <Controles>
             <Entrada
@@ -169,6 +204,7 @@ export default function Jugadores({ seccion, orden, setOrden }: Props) {
                       <th>Dorsal</th>
                       <th>Posición</th>
                       <th>Ficha</th>
+                      {puedeModificar && <th>Acciones</th>}
                     </tr>
                   </thead>
 
@@ -186,6 +222,10 @@ export default function Jugadores({ seccion, orden, setOrden }: Props) {
                             Ver ficha
                           </BotonClaro>
                         </td>
+                        {puedeModificar && <td>
+                          <BotonClaro disabled={ocupado} onClick={() => abrirFormulario(jugador)}>Editar</BotonClaro>{" "}
+                          <BotonClaro disabled={ocupado} onClick={() => eliminarJugador(jugador)}>Eliminar</BotonClaro>
+                        </td>}
                       </tr>
                     ))}
                   </tbody>
@@ -219,10 +259,7 @@ export default function Jugadores({ seccion, orden, setOrden }: Props) {
         </Panel>
       )}
       {seleccionado && (
-        <FichaJugador
-          seleccionado={seleccionado}
-          cerrar={() => setSeleccionado(null)}
-        />
+        <FichaJugador seleccionado={seleccionado} cerrar={() => setSeleccionado(null)} />
       )}
     </>
   );

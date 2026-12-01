@@ -25,4 +25,6 @@ export interface Usuario {
 export interface UsuarioListado extends Usuario {
   _id: string;
   activo: boolean;
+  edad?: number;
+  fechaNacimiento?: string;
 }

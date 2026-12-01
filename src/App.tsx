@@ -42,17 +42,13 @@ export default function App() {
     <Aplicacion>
       <Sidebar usuario={usuario} seccion={seccion} setSeccion={setSeccion} />
       <ZonaPrincipal>
-        <Navbar
-          usuario={usuario}
-          setSeccion={setSeccion}
-          cerrarSesion={cerrarSesion}
-        />
+        <Navbar usuario={usuario} setSeccion={setSeccion} cerrarSesion={cerrarSesion} />
         <Contenido>
           {seccion === "perfil" && <Perfil usuario={usuario} />}
           {usuario.rol === "Administrador" && (
             <Usuarios seccion={seccion} usuario={usuario} token={token} />
           )}
-          <Jugadores seccion={seccion} orden={orden} setOrden={setOrden} />
+          <Jugadores seccion={seccion} orden={orden} setOrden={setOrden} usuario={usuario} token={token} />
         </Contenido>
       </ZonaPrincipal>
     </Aplicacion>
