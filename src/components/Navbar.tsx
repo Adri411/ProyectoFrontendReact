@@ -1,5 +1,6 @@
 import { BarraSuperior, BotonClaro } from "../styles/estilos";
 import type { Usuario } from "../types/tipos";
+import { Panel, Avatar } from "../styles/estilos";
 
 interface Props {
   usuario: Usuario;
@@ -13,7 +14,8 @@ export default function Navbar({ usuario, setSeccion, cerrarSesion }: Props) {
       <span>TEMPORADA 26/27</span>
       <span>
         <BotonClaro onClick={() => setSeccion("perfil")}>
-          {usuario.nombre.slice(0, 2).toUpperCase()} · {usuario.nombre}
+          <Avatar>{usuario.nombre.slice(0, 2).toUpperCase()}</Avatar>{" "}
+          {usuario.nombre}{" "}
         </BotonClaro>{" "}
         <BotonClaro type="button" onClick={cerrarSesion}>
           Cerrar sesión
