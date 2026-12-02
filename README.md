@@ -27,6 +27,10 @@ Para comprobar los tipos usa `npx tsc -b`. Para compilar usa `npm run build`. No
 - Validación de formularios, confirmación antes de eliminar y gestión de errores.
 - Listado de usuarios reservado a administradores; modificación de jugadores reservada a administradores y moderadores.
 - Estilos con Emotion y un tema compartido mediante `ThemeProvider`.
+- Navegación mediante React Router.
+- Rutas dinámicas para editar jugadores y usuarios.
+- Obtención del identificador mediante useParams.
+- Carga de datos actualizados mediante useEffect.
 
 ## Organización
 

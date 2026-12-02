@@ -1,6 +1,6 @@
 import { BarraSuperior, BotonClaro } from "../styles/estilos";
 import type { Usuario } from "../types/tipos";
-import { Panel, Avatar } from "../styles/estilos";
+import { Avatar } from "../styles/estilos";
 
 interface Props {
   usuario: Usuario;

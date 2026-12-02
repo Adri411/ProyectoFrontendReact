@@ -12,6 +12,12 @@
 
 Las pruebas con `fetch` simulado comprueban el servicio HTTP de forma aislada, no los CRUD completos ni la interfaz.
 
+- [ ] Navegación entre jugadores, usuarios y perfil.
+- [ ] Edición de jugadores mediante el ID de la URL.
+- [ ] Edición de usuarios mediante el ID de la URL.
+- [ ] Navegación hacia atrás y adelante del navegador.
+- [ ] Carga correcta de datos al cambiar el ID.
+
 ## Pruebas manuales pendientes
 
 Arranca el backend y el frontend según el README. Utiliza una base de datos de pruebas y crea registros desechables para las operaciones destructivas. Marca cada casilla solo después de comprobar el resultado.

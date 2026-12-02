@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
+import { useParams, useNavigate, useMatch } from "react-router-dom";
 import type { Jugador, RespuestaJugadores, Usuario } from "../types/tipos";
 import { API, modificar } from "../services/api";
-import { Panel, Controles, Entrada, Selector, MensajeError, TablaContenedor, Paginacion, BotonClaro, Boton } from "../styles/estilos";
+import {
+  Panel,
+  Controles,
+  Entrada,
+  Selector,
+  MensajeError,
+  TablaContenedor,
+  Paginacion,
+  BotonClaro,
+  Boton,
+} from "../styles/estilos";
 import FichaJugador from "../components/FichaJugador";
 
 import FormJugador from "../components/FormJugador";
@@ -23,33 +34,40 @@ interface Props {
   setOrden: (orden: string) => void;
 }
 
-export default function Jugadores({ seccion, orden, setOrden, usuario, token }: Props) {
+export default function Jugadores({
+  seccion,
+  orden,
+  setOrden,
+  usuario,
+  token,
+}: Props) {
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [pagina, setPagina] = useState(1);
   const [seleccionado, setSeleccionado] = useState<Jugador | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
-  const [formulario, setFormulario] = useState(false);
+  const navigate = useNavigate();
+  const { id: idEdicion } = useParams();
+  const nuevo = useMatch("/jugadores/nuevo");
+  const formulario = Boolean(idEdicion || nuevo);
   const [editando, setEditando] = useState<Jugador | null>(null);
-  const [idEdicion, setIdEdicion] = useState<string | null>(null);
   const [errorEdicion, setErrorEdicion] = useState("");
   const [revision, setRevision] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [errorCrud, setErrorCrud] = useState("");
-  const puedeModificar = usuario.rol === "Administrador" || usuario.rol === "Moderador";
+  const puedeModificar =
+    usuario.rol === "Administrador" || usuario.rol === "Moderador";
 
   function abrirFormulario(jugador: Jugador | null) {
     setErrorCrud("");
     setEditando(null);
     setErrorEdicion("");
-    setIdEdicion(jugador?._id || null);
-    setFormulario(true);
+    navigate(jugador ? `/jugadores/${jugador._id}/editar` : "/jugadores/nuevo");
   }
 
   function cerrarFormulario() {
-    setFormulario(false);
-    setIdEdicion(null);
+    navigate("/jugadores");
     setEditando(null);
     setErrorEdicion("");
   }
@@ -57,7 +75,7 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
   function actualizarListado() {
     cerrarFormulario();
     setPagina(1);
-    setRevision(n => n + 1);
+    setRevision((n) => n + 1);
   }
 
   async function eliminarJugador(jugador: Jugador) {
@@ -68,12 +86,13 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
       await modificar(`/jugadores/${jugador._id}`, "DELETE", token);
       actualizarListado();
     } catch (fallo) {
-      setErrorCrud(fallo instanceof Error ? fallo.message : "No se pudo eliminar.");
+      setErrorCrud(
+        fallo instanceof Error ? fallo.message : "No se pudo eliminar.",
+      );
     } finally {
       setOcupado(false);
     }
   }
-
 
   // Carga el registro actualizado antes de mostrar el formulario de edición.
   useEffect(() => {
@@ -90,11 +109,16 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
           signal: controlador.signal,
         });
         const datos = await respuesta.json();
-        if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar el registro.");
+        if (!respuesta.ok)
+          throw new Error(datos.error || "No se pudo cargar el registro.");
         if (!controlador.signal.aborted) setEditando(datos);
       } catch (fallo) {
         if (!controlador.signal.aborted) {
-          setErrorEdicion(fallo instanceof Error ? fallo.message : "Error al cargar los datos.");
+          setErrorEdicion(
+            fallo instanceof Error
+              ? fallo.message
+              : "Error al cargar los datos.",
+          );
         }
       }
     }
@@ -184,13 +208,26 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
     if (idEdicion && (!editando || editando._id !== idEdicion)) {
       return (
         <Panel>
-          {errorEdicion ? <MensajeError>{errorEdicion}</MensajeError> : <p>Cargando datos...</p>}
+          {errorEdicion ? (
+            <MensajeError>{errorEdicion}</MensajeError>
+          ) : (
+            <p>Cargando datos...</p>
+          )}
           <BotonClaro onClick={cerrarFormulario}>Volver</BotonClaro>
         </Panel>
       );
     }
-    return <Panel><FormJugador key={idEdicion || "nuevo"} jugador={editando} token={token}
-      cerrar={cerrarFormulario} guardado={actualizarListado} /></Panel>;
+    return (
+      <Panel>
+        <FormJugador
+          key={idEdicion || "nuevo"}
+          jugador={idEdicion ? editando : null}
+          token={token}
+          cerrar={cerrarFormulario}
+          guardado={actualizarListado}
+        />
+      </Panel>
+    );
   }
 
   return (
@@ -199,7 +236,11 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
         <Panel>
           <small>CATÁLOGO</small>
           <h1>Jugadores</h1>
-          {puedeModificar && <Boton disabled={ocupado} onClick={() => abrirFormulario(null)}>Nuevo jugador</Boton>}
+          {puedeModificar && (
+            <Boton disabled={ocupado} onClick={() => abrirFormulario(null)}>
+              Nuevo jugador
+            </Boton>
+          )}
           {errorCrud && <MensajeError role="alert">{errorCrud}</MensajeError>}
 
           <Controles>
@@ -269,10 +310,22 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
                             Ver ficha
                           </BotonClaro>
                         </td>
-                        {puedeModificar && <td>
-                          <BotonClaro disabled={ocupado} onClick={() => abrirFormulario(jugador)}>Editar</BotonClaro>{" "}
-                          <BotonClaro disabled={ocupado} onClick={() => eliminarJugador(jugador)}>Eliminar</BotonClaro>
-                        </td>}
+                        {puedeModificar && (
+                          <td>
+                            <BotonClaro
+                              disabled={ocupado}
+                              onClick={() => abrirFormulario(jugador)}
+                            >
+                              Editar
+                            </BotonClaro>{" "}
+                            <BotonClaro
+                              disabled={ocupado}
+                              onClick={() => eliminarJugador(jugador)}
+                            >
+                              Eliminar
+                            </BotonClaro>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -306,7 +359,10 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
         </Panel>
       )}
       {seleccionado && (
-        <FichaJugador seleccionado={seleccionado} cerrar={() => setSeleccionado(null)} />
+        <FichaJugador
+          seleccionado={seleccionado}
+          cerrar={() => setSeleccionado(null)}
+        />
       )}
     </>
   );

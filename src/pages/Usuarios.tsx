@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
+import { useParams, useNavigate, useMatch } from "react-router-dom";
 import type { Usuario, UsuarioListado } from "../types/tipos";
 import { API, modificar } from "../services/api";
-import { Panel, MensajeError, TablaContenedor, Paginacion, BotonClaro, Boton } from "../styles/estilos";
+import {
+  Panel,
+  MensajeError,
+  TablaContenedor,
+  Paginacion,
+  BotonClaro,
+  Boton,
+} from "../styles/estilos";
 
 import FormUsuario from "../components/FormUsuario";
 
@@ -17,9 +25,11 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
   const [totalUsuarios, setTotalUsuarios] = useState(0);
   const [cargandoUsuarios, setCargandoUsuarios] = useState(false);
   const [errorUsuarios, setErrorUsuarios] = useState("");
-  const [formulario, setFormulario] = useState(false);
+  const navigate = useNavigate();
+  const { id: idEdicion } = useParams();
+  const nuevo = useMatch("/usuarios/nuevo");
+  const formulario = Boolean(idEdicion || nuevo);
   const [editando, setEditando] = useState<UsuarioListado | null>(null);
-  const [idEdicion, setIdEdicion] = useState<string | null>(null);
   const [errorEdicion, setErrorEdicion] = useState("");
   const [revision, setRevision] = useState(0);
   const [ocupado, setOcupado] = useState(false);
@@ -29,13 +39,11 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
     setErrorCrud("");
     setEditando(null);
     setErrorEdicion("");
-    setIdEdicion(u?._id || null);
-    setFormulario(true);
+    navigate(u ? `/usuarios/${u._id}/editar` : "/usuarios/nuevo");
   }
 
   function cerrarFormulario() {
-    setFormulario(false);
-    setIdEdicion(null);
+    navigate("/usuarios");
     setEditando(null);
     setErrorEdicion("");
   }
@@ -43,23 +51,29 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
   function actualizarListado() {
     cerrarFormulario();
     setPaginaUsuarios(1);
-    setRevision(n => n + 1);
+    setRevision((n) => n + 1);
   }
 
   async function eliminarUsuario(u: UsuarioListado) {
-    if (ocupado || u.email === usuario.email || !window.confirm(`¿Eliminar a ${u.nombre}?`)) return;
+    if (
+      ocupado ||
+      u.email === usuario.email ||
+      !window.confirm(`¿Eliminar a ${u.nombre}?`)
+    )
+      return;
     setOcupado(true);
     setErrorCrud("");
     try {
       await modificar(`/usuarios/${u._id}`, "DELETE", token);
       actualizarListado();
     } catch (fallo) {
-      setErrorCrud(fallo instanceof Error ? fallo.message : "No se pudo eliminar.");
+      setErrorCrud(
+        fallo instanceof Error ? fallo.message : "No se pudo eliminar.",
+      );
     } finally {
       setOcupado(false);
     }
   }
-
 
   // Carga el registro actualizado antes de mostrar el formulario de edición.
   useEffect(() => {
@@ -76,11 +90,16 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
           signal: controlador.signal,
         });
         const datos = await respuesta.json();
-        if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar el registro.");
+        if (!respuesta.ok)
+          throw new Error(datos.error || "No se pudo cargar el registro.");
         if (!controlador.signal.aborted) setEditando(datos);
       } catch (fallo) {
         if (!controlador.signal.aborted) {
-          setErrorEdicion(fallo instanceof Error ? fallo.message : "Error al cargar los datos.");
+          setErrorEdicion(
+            fallo instanceof Error
+              ? fallo.message
+              : "Error al cargar los datos.",
+          );
         }
       }
     }
@@ -90,7 +109,8 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
   }, [idEdicion, seccion, token]);
 
   useEffect(() => {
-    if (seccion !== "usuarios" || usuario?.rol !== "Administrador" || !token) return;
+    if (seccion !== "usuarios" || usuario?.rol !== "Administrador" || !token)
+      return;
 
     const controlador = new AbortController();
     const offset = (paginaUsuarios - 1) * 25;
@@ -99,19 +119,27 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
       setCargandoUsuarios(true);
       setErrorUsuarios("");
       try {
-        const respuesta = await fetch(`${API}/usuarios?limit=25&offset=${offset}`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: controlador.signal,
-        });
+        const respuesta = await fetch(
+          `${API}/usuarios?limit=25&offset=${offset}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controlador.signal,
+          },
+        );
         const datos = await respuesta.json();
-        if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar los usuarios.");
+        if (!respuesta.ok)
+          throw new Error(datos.error || "No se pudieron cargar los usuarios.");
         if (!controlador.signal.aborted) {
           setUsuarios(datos.results);
           setTotalUsuarios(datos.count);
         }
       } catch (fallo) {
         if (!controlador.signal.aborted) {
-          setErrorUsuarios(fallo instanceof Error ? fallo.message : "Error al cargar usuarios.");
+          setErrorUsuarios(
+            fallo instanceof Error
+              ? fallo.message
+              : "Error al cargar usuarios.",
+          );
         }
       } finally {
         if (!controlador.signal.aborted) setCargandoUsuarios(false);
@@ -128,37 +156,74 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
     if (idEdicion && (!editando || editando._id !== idEdicion)) {
       return (
         <Panel>
-          {errorEdicion ? <MensajeError>{errorEdicion}</MensajeError> : <p>Cargando datos...</p>}
+          {errorEdicion ? (
+            <MensajeError>{errorEdicion}</MensajeError>
+          ) : (
+            <p>Cargando datos...</p>
+          )}
           <BotonClaro onClick={cerrarFormulario}>Volver</BotonClaro>
         </Panel>
       );
     }
-    return <Panel><FormUsuario key={idEdicion || "nuevo"} usuario={editando} token={token}
-      cerrar={cerrarFormulario} guardado={actualizarListado} /></Panel>;
+    return (
+      <Panel>
+        <FormUsuario
+          key={idEdicion || "nuevo"}
+          usuario={idEdicion ? editando : null}
+          token={token}
+          cerrar={cerrarFormulario}
+          guardado={actualizarListado}
+        />
+      </Panel>
+    );
   }
 
   return (
     <Panel>
       <h1>Usuarios</h1>
-      <Boton disabled={ocupado} onClick={() => abrirFormulario(null)}>Nuevo usuario</Boton>
+      <Boton disabled={ocupado} onClick={() => abrirFormulario(null)}>
+        Nuevo usuario
+      </Boton>
       {errorCrud && <MensajeError role="alert">{errorCrud}</MensajeError>}
       {cargandoUsuarios && <p>Cargando usuarios...</p>}
       {errorUsuarios && <MensajeError>{errorUsuarios}</MensajeError>}
       {!cargandoUsuarios && !errorUsuarios && (
         <>
-          <p>Mostrando {usuarios.length} de {totalUsuarios} usuarios</p>
+          <p>
+            Mostrando {usuarios.length} de {totalUsuarios} usuarios
+          </p>
           {usuarios.length === 0 && <p>No hay usuarios registrados.</p>}
           <TablaContenedor>
             <table>
-              <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
               <tbody>
-                {usuarios.map(u => (
+                {usuarios.map((u) => (
                   <tr key={u._id}>
-                    <td>{u.nombre}</td><td>{u.email}</td><td>{u.rol}</td>
+                    <td>{u.nombre}</td>
+                    <td>{u.email}</td>
+                    <td>{u.rol}</td>
                     <td>{u.activo ? "Activo" : "Inactivo"}</td>
                     <td>
-                      <BotonClaro disabled={ocupado} onClick={() => abrirFormulario(u)}>Editar</BotonClaro>{" "}
-                      <BotonClaro disabled={ocupado || u.email === usuario.email} onClick={() => eliminarUsuario(u)}>Eliminar</BotonClaro>
+                      <BotonClaro
+                        disabled={ocupado}
+                        onClick={() => abrirFormulario(u)}
+                      >
+                        Editar
+                      </BotonClaro>{" "}
+                      <BotonClaro
+                        disabled={ocupado || u.email === usuario.email}
+                        onClick={() => eliminarUsuario(u)}
+                      >
+                        Eliminar
+                      </BotonClaro>
                     </td>
                   </tr>
                 ))}
@@ -168,10 +233,18 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
           <Paginacion>
             <span>Página {paginaUsuarios}</span>
             <span>
-              <BotonClaro disabled={paginaUsuarios === 1}
-                onClick={() => setPaginaUsuarios(paginaUsuarios - 1)}>Anterior</BotonClaro>{" "}
-              <BotonClaro disabled={paginaUsuarios * 25 >= totalUsuarios}
-                onClick={() => setPaginaUsuarios(paginaUsuarios + 1)}>Siguiente</BotonClaro>
+              <BotonClaro
+                disabled={paginaUsuarios === 1}
+                onClick={() => setPaginaUsuarios(paginaUsuarios - 1)}
+              >
+                Anterior
+              </BotonClaro>{" "}
+              <BotonClaro
+                disabled={paginaUsuarios * 25 >= totalUsuarios}
+                onClick={() => setPaginaUsuarios(paginaUsuarios + 1)}
+              >
+                Siguiente
+              </BotonClaro>
             </span>
           </Paginacion>
         </>

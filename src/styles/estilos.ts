@@ -13,7 +13,8 @@ export const LoginContenedor = styled.main`
   font-family: Arial, sans-serif;
   box-shadow: 0 8px 25px #00000015;
 
-  h1, > p {
+  h1,
+  > p {
     text-align: center;
   }
 
@@ -60,6 +61,13 @@ export const BarraLateral = styled.aside`
       margin-bottom: 12px;
     }
   }
+
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
+  box-sizing: border-box;
+  overflow-y: auto;
 `;
 
 export const Menu = styled.button`
@@ -75,7 +83,8 @@ export const Menu = styled.button`
   cursor: pointer;
   font-size: 14px;
 
-  &:hover, &[aria-current="page"] {
+  &:hover,
+  &[aria-current="page"] {
     background: #306b57;
   }
 `;
@@ -99,6 +108,9 @@ export const BarraSuperior = styled.header`
   @media (max-width: 650px) {
     padding: 10px 16px;
     flex-wrap: wrap;
+    position: static;
+    height: auto;
+    align-self: stretch;
   }
 `;
 
