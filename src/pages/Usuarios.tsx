@@ -19,18 +19,29 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
   const [errorUsuarios, setErrorUsuarios] = useState("");
   const [formulario, setFormulario] = useState(false);
   const [editando, setEditando] = useState<UsuarioListado | null>(null);
+  const [idEdicion, setIdEdicion] = useState<string | null>(null);
+  const [errorEdicion, setErrorEdicion] = useState("");
   const [revision, setRevision] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [errorCrud, setErrorCrud] = useState("");
 
   function abrirFormulario(u: UsuarioListado | null) {
     setErrorCrud("");
-    setEditando(u);
+    setEditando(null);
+    setErrorEdicion("");
+    setIdEdicion(u?._id || null);
     setFormulario(true);
   }
 
-  function actualizarListado() {
+  function cerrarFormulario() {
     setFormulario(false);
+    setIdEdicion(null);
+    setEditando(null);
+    setErrorEdicion("");
+  }
+
+  function actualizarListado() {
+    cerrarFormulario();
     setPaginaUsuarios(1);
     setRevision(n => n + 1);
   }
@@ -49,6 +60,34 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
     }
   }
 
+
+  // Carga el registro actualizado antes de mostrar el formulario de edición.
+  useEffect(() => {
+    if (!idEdicion || seccion !== "usuarios") return;
+
+    const controlador = new AbortController();
+    setEditando(null);
+    setErrorEdicion("");
+
+    async function cargarEdicion() {
+      try {
+        const respuesta = await fetch(`${API}/usuarios/${idEdicion}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controlador.signal,
+        });
+        const datos = await respuesta.json();
+        if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar el registro.");
+        if (!controlador.signal.aborted) setEditando(datos);
+      } catch (fallo) {
+        if (!controlador.signal.aborted) {
+          setErrorEdicion(fallo instanceof Error ? fallo.message : "Error al cargar los datos.");
+        }
+      }
+    }
+
+    void cargarEdicion();
+    return () => controlador.abort();
+  }, [idEdicion, seccion, token]);
 
   useEffect(() => {
     if (seccion !== "usuarios" || usuario?.rol !== "Administrador" || !token) return;
@@ -86,8 +125,16 @@ export default function Usuarios({ seccion, usuario, token }: Props) {
   if (seccion !== "usuarios" || usuario.rol !== "Administrador") return null;
 
   if (formulario) {
-    return <Panel><FormUsuario usuario={editando} token={token}
-      cerrar={() => setFormulario(false)} guardado={actualizarListado} /></Panel>;
+    if (idEdicion && (!editando || editando._id !== idEdicion)) {
+      return (
+        <Panel>
+          {errorEdicion ? <MensajeError>{errorEdicion}</MensajeError> : <p>Cargando datos...</p>}
+          <BotonClaro onClick={cerrarFormulario}>Volver</BotonClaro>
+        </Panel>
+      );
+    }
+    return <Panel><FormUsuario key={idEdicion || "nuevo"} usuario={editando} token={token}
+      cerrar={cerrarFormulario} guardado={actualizarListado} /></Panel>;
   }
 
   return (

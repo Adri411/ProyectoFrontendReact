@@ -32,6 +32,8 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
   const [error, setError] = useState("");
   const [formulario, setFormulario] = useState(false);
   const [editando, setEditando] = useState<Jugador | null>(null);
+  const [idEdicion, setIdEdicion] = useState<string | null>(null);
+  const [errorEdicion, setErrorEdicion] = useState("");
   const [revision, setRevision] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [errorCrud, setErrorCrud] = useState("");
@@ -39,12 +41,21 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
 
   function abrirFormulario(jugador: Jugador | null) {
     setErrorCrud("");
-    setEditando(jugador);
+    setEditando(null);
+    setErrorEdicion("");
+    setIdEdicion(jugador?._id || null);
     setFormulario(true);
   }
 
-  function actualizarListado() {
+  function cerrarFormulario() {
     setFormulario(false);
+    setIdEdicion(null);
+    setEditando(null);
+    setErrorEdicion("");
+  }
+
+  function actualizarListado() {
+    cerrarFormulario();
     setPagina(1);
     setRevision(n => n + 1);
   }
@@ -63,6 +74,34 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
     }
   }
 
+
+  // Carga el registro actualizado antes de mostrar el formulario de edición.
+  useEffect(() => {
+    if (!idEdicion || seccion !== "jugadores") return;
+
+    const controlador = new AbortController();
+    setEditando(null);
+    setErrorEdicion("");
+
+    async function cargarEdicion() {
+      try {
+        const respuesta = await fetch(`${API}/jugadores/${idEdicion}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controlador.signal,
+        });
+        const datos = await respuesta.json();
+        if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar el registro.");
+        if (!controlador.signal.aborted) setEditando(datos);
+      } catch (fallo) {
+        if (!controlador.signal.aborted) {
+          setErrorEdicion(fallo instanceof Error ? fallo.message : "Error al cargar los datos.");
+        }
+      }
+    }
+
+    void cargarEdicion();
+    return () => controlador.abort();
+  }, [idEdicion, seccion, token]);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -142,8 +181,16 @@ export default function Jugadores({ seccion, orden, setOrden, usuario, token }: 
   const totalPaginas = Math.ceil(ordenados.length / JUGADORES_POR_PAGINA);
 
   if (seccion === "jugadores" && formulario && puedeModificar) {
-    return <Panel><FormJugador jugador={editando} token={token}
-      cerrar={() => setFormulario(false)} guardado={actualizarListado} /></Panel>;
+    if (idEdicion && (!editando || editando._id !== idEdicion)) {
+      return (
+        <Panel>
+          {errorEdicion ? <MensajeError>{errorEdicion}</MensajeError> : <p>Cargando datos...</p>}
+          <BotonClaro onClick={cerrarFormulario}>Volver</BotonClaro>
+        </Panel>
+      );
+    }
+    return <Panel><FormJugador key={idEdicion || "nuevo"} jugador={editando} token={token}
+      cerrar={cerrarFormulario} guardado={actualizarListado} /></Panel>;
   }
 
   return (

@@ -4,18 +4,18 @@ export const LoginContenedor = styled.main`
   max-width: 500px;
   margin: 60px auto;
   padding: 28px;
-  border: 1px solid #d9dfd9;
+  border: 1px solid ${({ theme }) => theme.colores.borde};
   border-radius: 10px;
-  background: #fffefa;
-  color: #19352b;
+  background: ${({ theme }) => theme.colores.panel};
+  color: ${({ theme }) => theme.colores.texto};
   font-family: Arial, sans-serif;
 `;
 
 export const Aplicacion = styled.div`
   display: flex;
   min-height: 100vh;
-  background: #f5f4ef;
-  color: #19352b;
+  background: ${({ theme }) => theme.colores.fondo};
+  color: ${({ theme }) => theme.colores.texto};
   font-family: Arial, sans-serif;
 
   @media (max-width: 650px) {
@@ -26,8 +26,8 @@ export const Aplicacion = styled.div`
 export const BarraLateral = styled.aside`
   width: 210px;
   flex-shrink: 0;
-  padding: 22px 16px;
-  background: #153f34;
+  padding: 22px ${({ theme }) => theme.espacios.normal};
+  background: ${({ theme }) => theme.colores.principal};
   color: white;
 
   h2 {
@@ -49,9 +49,9 @@ export const Menu = styled.button`
   display: block;
   width: 100%;
   margin-bottom: 8px;
-  padding: 12px;
+  padding: ${({ theme }) => theme.espacios.pequeno};
   border: 0;
-  border-radius: 7px;
+  border-radius: ${({ theme }) => theme.radio};
   background: transparent;
   color: white;
   text-align: left;
@@ -74,9 +74,9 @@ export const BarraSuperior = styled.header`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: ${({ theme }) => theme.espacios.pequeno};
   border-bottom: 1px solid #e0e5e1;
-  background: #fffefa;
+  background: ${({ theme }) => theme.colores.panel};
   font-size: 13px;
 
   @media (max-width: 650px) {
@@ -88,20 +88,20 @@ export const BarraSuperior = styled.header`
 export const Contenido = styled.main`
   max-width: 1100px;
   margin: 35px auto;
-  padding: 0 24px;
+  padding: 0 ${({ theme }) => theme.espacios.grande};
 `;
 
 export const Panel = styled.section`
   padding: 22px;
-  border: 1px solid #d9dfd9;
+  border: 1px solid ${({ theme }) => theme.colores.borde};
   border-radius: 9px;
-  background: #fffefa;
+  background: ${({ theme }) => theme.colores.panel};
 `;
 
 export const Controles = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: ${({ theme }) => theme.espacios.pequeno};
   flex-wrap: wrap;
   margin: 18px 0;
 `;
@@ -111,7 +111,7 @@ export const Entrada = styled.input`
   max-width: 420px;
   padding: 11px 12px;
   border: 1px solid #d1d9d2;
-  border-radius: 7px;
+  border-radius: ${({ theme }) => theme.radio};
   background: white;
   font-size: 14px;
 
@@ -124,16 +124,16 @@ export const Entrada = styled.input`
 export const Selector = styled.select`
   padding: 11px 12px;
   border: 1px solid #d1d9d2;
-  border-radius: 7px;
+  border-radius: ${({ theme }) => theme.radio};
   background: white;
-  color: #19352b;
+  color: ${({ theme }) => theme.colores.texto};
 `;
 
 export const Boton = styled.button`
   padding: 9px 14px;
   border: 0;
-  border-radius: 7px;
-  background: #21765b;
+  border-radius: ${({ theme }) => theme.radio};
+  background: ${({ theme }) => theme.colores.secundario};
   color: white;
   cursor: pointer;
 
@@ -149,7 +149,7 @@ export const Boton = styled.button`
 
 export const BotonClaro = styled(Boton)`
   background: #e6f1eb;
-  color: #19352b;
+  color: ${({ theme }) => theme.colores.texto};
 
   &:hover {
     background: #d4e8dc;
@@ -167,7 +167,7 @@ export const TablaContenedor = styled.div`
 
   th,
   td {
-    padding: 12px;
+    padding: ${({ theme }) => theme.espacios.pequeno};
     border-bottom: 1px solid #e1e5df;
     text-align: left;
   }
@@ -183,13 +183,13 @@ export const Paginacion = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: ${({ theme }) => theme.espacios.pequeno};
   margin-top: 18px;
   font-size: 14px;
 `;
 
 export const MensajeError = styled.p`
-  color: #a12626;
+  color: ${({ theme }) => theme.colores.error};
 `;
 
 export const FondoFicha = styled.div`
@@ -208,7 +208,7 @@ export const Ficha = styled.section`
   max-width: 500px;
   padding: 24px;
   border-radius: 10px;
-  background: #fffefa;
+  background: ${({ theme }) => theme.colores.panel};
 
   img {
     width: 100px;
